@@ -222,6 +222,7 @@ const USAGE_URL = "https://api.anthropic.com/api/oauth/usage";
 const SCOPED_KEY = "scoped";
 const SCOPED_EVERY = 5 * MINUTE;
 const SCOPED_KIND = "seven_day_scoped";
+const PLAN_KINDS = { session: "five_hour", weekly_all: "seven_day" };
 let scoped = { at: 0, list: [] };
 let scopedBusy = false;
 const SIGNED_OUT = "no subscription sign-in";
@@ -726,6 +727,8 @@ async function refreshScoped($, now, fetch) {
           record.at = now;
           record.list = scopedOf(body.limits);
           scoped = { at: now, list: record.list };
+          const plan = planOf(body.limits);
+          if (plan.length > 0) await shareLimits($, [...limits.list.filter((l) => !plan.some((p) => p.kind === l.kind)), ...plan]);
         }
       }
     }
@@ -737,6 +740,15 @@ async function refreshScoped($, now, fetch) {
   try {
     await $.store.set(SCOPED_KEY, record);
   } catch {}
+}
+
+function planOf(rows) {
+  return rows
+    .filter((r) => r && Object.hasOwn(PLAN_KINDS, r.kind) && Number.isFinite(r.percent ?? r.utilization))
+    .map((r) => {
+      const resetMs = Math.round(Date.parse(r.resets_at ?? "") / MINUTE) * MINUTE;
+      return { kind: PLAN_KINDS[r.kind], percentUsed: r.percent ?? r.utilization, resetsAt: Number.isFinite(resetMs) ? new Date(resetMs).toISOString() : undefined };
+    });
 }
 
 function scopedOf(rows) {

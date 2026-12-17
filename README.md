@@ -63,7 +63,7 @@ Music shows what is playing on Windows. It works with browsers and music apps, w
 
 ## Privacy
 
-- The only outside request checks Anthropic's usage address every 5 minutes for limits that apply to one model. Claude Code handles the sign-in itself and never passes it to the mod.
+- The only outside request checks Anthropic's usage address every 5 minutes for your limits, including usage on other devices. Claude Code handles the sign-in itself and never passes it to the mod.
 - The only file it reads directly is Claude Code's own `~/.claude.json`. That file also holds account details, but the mod uses only the entry on how long-inactive conversations are summarized, and never stores or sends the rest.
 - Usage figures for each conversation, your limit percentages and the current track are stored only on your computer. A conversation's figures are deleted the next time you open a conversation, once 8 days have passed since its last use. If you turn Music off, the track is deleted the next time a conversation starts.
 - Hovering over the agents pill shows each agent's task and the start of the command it is running. Values that look like passwords or keys are hidden, but keep this in mind when you share your screen.
