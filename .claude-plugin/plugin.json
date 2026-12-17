@@ -1,0 +1,35 @@
+{
+  "name": "byom-status",
+  "version": "1.0.0",
+  "description": "Usage limits, prompt cache, context, subagents and the current track in one line above the prompt. 사용 한도, 캐시, 컨텍스트를 입력창 위에 한 줄로 표시합니다.",
+  "author": {
+    "name": "Byom-Byom"
+  },
+  "license": "Apache-2.0",
+  "displayName": "Byom Claude Status",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "description": "auto follows the computer's language (auto는 컴퓨터 언어를 따름)",
+      "default": "auto",
+      "options": [
+        "auto",
+        "en",
+        "ko"
+      ]
+    },
+    "music": {
+      "type": "boolean",
+      "title": "Music",
+      "description": "Show what is playing on Windows, in the desktop app (Windows에서 재생 중인 음악 표시)",
+      "default": false
+    }
+  },
+  "homepage": "https://github.com/Byom-Byom/claude-status",
+  "network": {
+    "hosts": [
+      "api.anthropic.com"
+    ]
+  }
+}
