@@ -224,6 +224,8 @@ const SCOPED_EVERY = 5 * MINUTE;
 const SCOPED_KIND = "seven_day_scoped";
 let scoped = { at: 0, list: [] };
 let scopedBusy = false;
+const SIGNED_OUT = "no subscription sign-in";
+let signedOut = false;
 const TTL = { "5m": 5 * MINUTE, "1h": HOUR };
 const NO_VALUE = "—";
 const CACHE_SOON = 10 * MINUTE;
@@ -703,13 +705,15 @@ async function refreshScoped($, now, fetch) {
     stored = await $.store.get(SCOPED_KEY);
   } catch {}
   if (stored && Array.isArray(stored.list) && stored.at > scoped.at) scoped = { at: stored.at, list: stored.list };
+  signedOut = stored?.error === SIGNED_OUT;
   if (!fetch || scopedBusy || now - Math.max(scoped.at, stored?.tried ?? 0) < SCOPED_EVERY) return;
   scopedBusy = true;
   const record = { at: scoped.at, tried: now, list: scoped.list, error: null };
   try {
     const auth = await $.session.authorize();
-    if (auth?.kind !== "bearer") {
-      record.error = "no subscription sign-in";
+    signedOut = auth?.kind !== "bearer";
+    if (signedOut) {
+      record.error = SIGNED_OUT;
     } else {
       const res = await $.http.fetch(USAGE_URL, { headers: { "Content-Type": "application/json", "anthropic-beta": "oauth-2025-04-20" }, auth: auth.handle });
       if (!res.ok) {
@@ -1245,10 +1249,13 @@ function textGauge(Box, Text, g) {
 
 function drawLine(elements, surface, columns, now, control) {
   const { Box, Text } = elements;
-  const isCurrent = (limit) => !(Date.parse(limit.resetsAt ?? "") <= now);
+  const expired = (limit) => Date.parse(limit.resetsAt ?? "") <= now;
+  const shown = (list) => (signedOut ? list.filter((limit) => !expired(limit)) : list.map((limit) => (expired(limit) ? { ...limit, percentUsed: 0, resetsAt: undefined } : limit)));
+  const has = (kind) => limits.list.some((limit) => limit.kind === kind);
+  const idle = !signedOut && has("seven_day") && !has("five_hour") ? [{ kind: "five_hour", percentUsed: 0 }] : [];
   const gauges = [
-    ...limits.list.filter(isCurrent).map((limit) => gaugeOf(limit, now)),
-    ...scoped.list.filter(isCurrent).map((limit) => ({ ...gaugeOf(limit, now), label: limit.name })),
+    ...[...idle, ...shown(limits.list)].map((limit) => gaugeOf(limit, now)),
+    ...shown(scoped.list).map((limit) => ({ ...gaugeOf(limit, now), label: limit.name })),
   ];
   const cacheNow = cacheState(now);
   if (surface === "desktop") return drawPills(elements, gauges, cacheNow, columns, now, control);
