@@ -1,0 +1,69 @@
+export type Tone = 'plain' | 'dim' | 'yellow' | 'orange' | 'red' | 'blue'
+export type DotTone = 'blue' | 'orange' | 'calm'
+
+export type CardRow = { label: string; value: string; dot?: DotTone }
+export type Card = {
+  title: string
+  side: string
+  bar?: { share: number; dot: DotTone }[]
+  rows: CardRow[]
+  notes?: string[]
+}
+
+export type Dial = { percent: number; ring: Tone; icon: Tone; parts?: number; marks?: number[] }
+export type Cell = { dial: Dial; value: string; tone: Tone; name: string; card: Card }
+
+export type Limits = {
+  week?: { percent: number; card: Card }
+  scoped?: { name: string; percent: number }
+  session?: { percent: number; left: string; card: Card }
+}
+
+export type Band = {
+  isEnglish: boolean
+  limits: Limits
+  agent: Cell
+  cache: Cell
+  context: Cell
+}
+
+export type Track = {
+  id: string
+  title: string
+  artist: string
+  album: string
+  app: string
+  playing: boolean
+  position: number
+  at: number
+  length: number
+  next: boolean
+  previous: boolean
+}
+
+export type Cover = { id: string; png: string }
+export type Music = { track: Track; cover: Cover | null }
+
+export type AgentRow = {
+  id: string
+  model: string
+  effort: string
+  task: string
+  startedAt: number
+  endedAt: number | null
+  tokens: number
+}
+
+export type AgentBatch = { session: string; agents: AgentRow[] }
+
+declare module 'claude-code' {
+  interface PluginState {
+    'byom-status': {
+      band: Shaped<Band | null>
+      track: Shaped<Track | null>
+      cover: Shaped<Cover | null>
+      batch: Shaped<AgentBatch | null>
+      presses: Shaped<number>
+    }
+  }
+}

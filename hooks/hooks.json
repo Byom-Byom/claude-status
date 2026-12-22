@@ -1,5 +1,1 @@
-{
-  "modules": [
-    "./status.mjs"
-  ]
-}
+{ "modules": ["./register.tsx"] }
