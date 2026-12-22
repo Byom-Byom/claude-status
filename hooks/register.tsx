@@ -3,19 +3,29 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import { drawBand } from './band'
 import type { Action } from './band'
-import { PRESS_SETTLE, REFRESH_EVERY } from './numbers'
+import { drawHome } from './home'
+import { FIRST_VALUES_WAIT, PRESS_SETTLE, REFRESH_EVERY } from './numbers'
 import { pressMusic, readMusic, releaseMusic, tendMusic } from './player'
 import { noteCompaction, noteStep, noteTurnEnd, readBand, refresh } from './status'
-import { askUsage } from './usage'
+import { askUsage, readUsage } from './usage'
 import { isEnglishFor, wordsOf } from './words'
 
 const pressesAt = atom({ plugin: 'byom-status', key: 'presses' } as const, 0, { shape: 'presses-1' })
+
+const HOME_BAND = 'above-prompt-draft'
 
 let isEnglish = false
 let hasMusic = false
 let isDrawn = false
 let isRefreshing = false
+let firstValues: Promise<void> | undefined
 let settling: { cancel: () => void } | undefined
+
+async function readFirstValues($: EngineInterface) {
+  const now = await $.clock.now()
+  await readUsage($).catch(() => {})
+  await refresh($, now, isEnglish).catch(() => {})
+}
 
 async function refreshAll($: EngineInterface) {
   if (!isDrawn || isRefreshing) return
@@ -48,6 +58,7 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
     hasMusic = options.music !== false && (await $.session.info().catch(() => null))?.platform === 'windows'
+    firstValues = Promise.race([readFirstValues($), $.clock.sleep(FIRST_VALUES_WAIT)])
     $.clock.every(REFRESH_EVERY, () => void refreshAll($).catch(() => {}))
     return started
   })
@@ -77,7 +88,9 @@ export const register: Register = (on, options) => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.surface !== 'desktop' || e.props.hasSurvey) return next(e)
     isDrawn = true
+    await firstValues
     const band = await readBand($, isEnglish)
+    if (e.requestId === HOME_BAND) return band.limits.week || band.limits.session ? drawHome($.ui.resolve(e), band, e.props.bodyColumns) : next(e)
     const music = hasMusic ? await readMusic($) : null
     const press = { act: (action: Action) => act($, action), count: await read($, pressesAt) }
     return drawBand($.ui.resolve(e), band, music, e.props.bodyColumns, await $.clock.now(), press)

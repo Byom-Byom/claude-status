@@ -1,4 +1,4 @@
-export type Tone = 'plain' | 'dim' | 'yellow' | 'orange' | 'red' | 'blue'
+export type Tone = 'plain' | 'dim' | 'yellow' | 'orange' | 'red' | 'blue' | 'purple' | 'green'
 export type DotTone = 'blue' | 'orange' | 'calm'
 
 export type CardRow = { label: string; value: string; dot?: DotTone }
@@ -14,9 +14,9 @@ export type Dial = { percent: number; ring: Tone; icon: Tone; parts?: number; ma
 export type Cell = { dial: Dial; value: string; tone: Tone; name: string; card: Card }
 
 export type Limits = {
-  week?: { percent: number; card: Card }
-  scoped?: { name: string; percent: number }
-  session?: { percent: number; left: string; card: Card }
+  week?: { percent: number; note: string; card: Card }
+  scoped?: { name: string; percent: number; note: string }
+  session?: { percent: number; left: string; note: string; card: Card }
 }
 
 export type Band = {
@@ -41,7 +41,7 @@ export type Track = {
   previous: boolean
 }
 
-export type Cover = { id: string; png: string }
+export type Cover = { id: string; jpeg: string }
 export type Music = { track: Track; cover: Cover | null }
 
 export type AgentRow = {

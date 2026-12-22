@@ -2,6 +2,7 @@ import { MINUTE } from './numbers'
 
 const KO = {
   soonSummary: '곧 요약', soonExpiry: '곧 만료', summary: '요약본', expired: '만료', waiting: '대기', compacted: '압축됨',
+  week: '주간', session: '5시간', resetsAt: (at: string) => `${at} 초기화`, resetsIn: (left: string) => `${left} 뒤 초기화`,
   weekTitle: '주간 한도', sessionTitle: '5시간 한도', reset: '재설정', left: '남은 시간', pace: '지금 속도로 쓰면',
   enough: '재설정까지 충분', spent: '한도 도달', runsOut: (at: string) => `${at} 무렵 소진`,
   cacheTitle: '캐시', cacheExpiry: '만료', cacheTitleOff: '캐시 (자동 요약 꺼짐)', minutesLeft: (m: number) => (m < 1 ? '1분 미만 남음' : `${m}분 남음`),
@@ -37,6 +38,7 @@ const KO = {
 
 const EN: typeof KO = {
   soonSummary: 'Summary', soonExpiry: 'Expiring', summary: 'Summary', expired: 'Expired', waiting: 'Waiting', compacted: 'Waiting',
+  week: 'Week', session: '5-hour', resetsAt: at => `Resets ${at}`, resetsIn: left => `Resets in ${left}`,
   weekTitle: 'Weekly limit', sessionTitle: '5-hour limit', reset: 'Resets', left: 'Time left', pace: 'At this pace',
   enough: 'Lasts until reset', spent: 'Limit reached', runsOut: at => `Runs out around ${at}`,
   cacheTitle: 'Cache', cacheExpiry: 'Expires', cacheTitleOff: 'Cache (auto summary off)', minutesLeft: m => (m < 1 ? 'Under 1 min left' : `${m} min left`),

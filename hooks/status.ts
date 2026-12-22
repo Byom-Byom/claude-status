@@ -8,7 +8,7 @@ import { LONG_TOKENS, MINUTE, SUMMARY_TOKENS_MIN } from './numbers'
 import { asked } from './usage'
 import { wordsOf } from './words'
 
-const bandAt = atom({ plugin: 'byom-status', key: 'band' } as const, null, { shape: 'band-2' })
+const bandAt = atom({ plugin: 'byom-status', key: 'band' } as const, null, { shape: 'band-3' })
 const batchAt = atom({ plugin: 'byom-status', key: 'batch' } as const, null, { shape: 'batch-1' })
 
 type Talk = {

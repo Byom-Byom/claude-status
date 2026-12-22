@@ -9,16 +9,16 @@ import { positionOf } from './music'
 import { BAND_TRIM, CARD_COLUMNS, CELL_GAP, COLUMN_WIDTH, LIMIT_RED, LINE_HEIGHT, TEXT_LIFT } from './numbers'
 import { wordsOf } from './words'
 
-type Table = Elements['desktop']
+export type Table = Elements['desktop']
 export type Action = 'toggle' | 'next' | 'previous' | 'tasks' | 'file'
 export type Press = { act: (action: Action) => Promise<void>; count: number }
 
-const across = (px: number) => px / COLUMN_WIDTH
+export const across = (px: number) => px / COLUMN_WIDTH
 const down = (px: number) => px / LINE_HEIGHT
-const space = (px: number) => px / (LINE_HEIGHT / 2)
+export const space = (px: number) => px / (LINE_HEIGHT / 2)
 const RULE = 'rgba(128,128,128,0.25)'
 
-function CardBox({ Box }: Table, side: 'left' | 'right', body: JSX.Element) {
+export function CardBox({ Box }: Table, side: 'left' | 'right', body: JSX.Element) {
   const place = side === 'right' ? { right: 0 } : { left: 0 }
   return (
     <Box position="absolute" bottom={2.4} {...place} display="none" hover={{ display: 'flex' }} borderStyle="round" backgroundColor="userMessageBackground">
@@ -27,7 +27,7 @@ function CardBox({ Box }: Table, side: 'left' | 'right', body: JSX.Element) {
   )
 }
 
-function CardBody(table: Table, card: Card) {
+export function CardBody(table: Table, card: Card) {
   const { Box, Svg, Text } = table
   const rule = () => <Box height={down(1)} flexShrink={0} backgroundColor={RULE} />
   return (
@@ -66,31 +66,37 @@ function CardBody(table: Table, card: Card) {
   )
 }
 
-function Value({ Box, Svg, Text }: Table, text: string, tone: Cell['tone']) {
+export function Value({ Box, Svg, Text }: Table, text: string, tone: Cell['tone']) {
   if (tone === 'plain' || tone === 'dim')
     return <Box flexShrink={0} marginBottom={space(TEXT_LIFT)}><Text weight="semibold" tabular dimColor={tone === 'dim'}>{text}</Text></Box>
   const width = textWidth(text, 14, true)
   return <Box flexShrink={0}><Svg source={art.value(text, tone, width)} alt={text} width={width} height={LINE_HEIGHT} /></Box>
 }
 
-const Label = ({ Box, Text }: Table, text: string, isDim: boolean) =>
+export const Label = ({ Box, Text }: Table, text: string, isDim: boolean) =>
   <Box flexShrink={0} marginBottom={space(TEXT_LIFT)}><Text tabular dimColor={isDim}>{text}</Text></Box>
+
+export function TwoLines({ Box, Text }: Table, top: JSX.Element, bottom: string) {
+  return (
+    <Box flexDirection="column" flexShrink={0} height={down(30)}>
+      <Box height={down(16)} alignItems="center" flexShrink={0}>{top}</Box>
+      <Box height={down(14)} alignItems="center" flexShrink={0}><Text size="caption" dimColor>{bottom}</Text></Box>
+    </Box>
+  )
+}
 
 function Pressable({ Button }: Table, action: Action, label: string, press: Press, face: JSX.Element) {
   return <Button key={`${action}-${press.count}`} plain label={label} onPress={() => press.act(action)}>{face}</Button>
 }
 
 function DialCell(table: Table, kind: 'agent' | 'cache' | 'context', cell: Cell, stage: Stage, isEnglish: boolean, press: Press) {
-  const { Box, Svg, Text } = table
+  const { Box, Svg } = table
   const value = Value(table, cell.value, cell.tone)
   const face = (
     <Box alignItems="center" columnGap={across(8)} flexShrink={0}>
       <Svg source={art.dial(cell.dial, kind, stage.ring)} alt={stage.hasNames ? '' : cell.card.title} width={stage.ring} height={stage.ring} />
       {stage.hasNames ? (
-        <Box flexDirection="column" flexShrink={0} minWidth={across(roomOf(kind, isEnglish))} height={down(30)}>
-          <Box height={down(16)} alignItems="center" flexShrink={0}>{value}</Box>
-          <Box height={down(14)} alignItems="center" flexShrink={0}><Text size="caption" dimColor>{cell.name}</Text></Box>
-        </Box>
+        <Box flexShrink={0} minWidth={across(roomOf(kind, isEnglish))}>{TwoLines(table, value, cell.name)}</Box>
       ) : value}
     </Box>
   )
@@ -131,7 +137,7 @@ function LimitCells(table: Table, { limits }: Band, stage: Stage) {
 function MusicCell(table: Table, { track, cover }: Music, size: 'full' | 'mini', isEnglish: boolean, now: number, press: Press) {
   const { Box, Svg, Text } = table
   const w = wordsOf(isEnglish)
-  const png = cover?.id === track.id ? cover.png : ''
+  const jpeg = cover?.id === track.id ? cover.jpeg : ''
   const position = positionOf(track, now)
   const share = track.length > 0 ? position / track.length : null
   const toggle = track.playing ? w.pause : w.play
@@ -144,7 +150,7 @@ function MusicCell(table: Table, { track, cover }: Music, size: 'full' | 'mini',
   const names = [track.artist, track.album].filter(Boolean).join(' · ')
   const card = (
     <Box columnGap={1.5} alignItems="center">
-      <Svg source={art.cover(png, 56, false)} alt="" width={56} height={56} />
+      <Svg source={art.cover(jpeg, 56, false)} alt="" width={56} height={56} />
       <Box flexDirection="column" width={CARD_COLUMNS - 8.5} flexShrink={0}>
         <Text weight="semibold" maxLines={2}>{track.title || w.untitled}</Text>
         {names && <Text maxLines={2}>{names}</Text>}
@@ -155,9 +161,9 @@ function MusicCell(table: Table, { track, cover }: Music, size: 'full' | 'mini',
   return (
     <Box key="music" alignItems="center" columnGap={across(8)} flexShrink={0} marginRight={across(MUSIC[size].left - MUSIC[size].right)}>
       {size === 'mini' ? (
-        Pressable(table, 'toggle', toggle, press, <Svg source={art.cover(png, 32, false, track.playing ? 'pause' : 'play')} alt="" width={32} height={32} />)
+        Pressable(table, 'toggle', toggle, press, <Svg source={art.cover(jpeg, 32, false, track.playing ? 'pause' : 'play')} alt="" width={32} height={32} />)
       ) : [
-        <Svg source={art.cover(png, 32, !track.playing)} alt="" width={32} height={32} />,
+        <Svg source={art.cover(jpeg, 32, !track.playing)} alt="" width={32} height={32} />,
         skip('previous'),
         Pressable(table, 'toggle', toggle, press, <Svg source={art.play(track.playing, share, track.length - position)} alt="" width={30} height={30} />),
         skip('next'),

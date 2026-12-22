@@ -32,10 +32,10 @@ export function trackOf(value: unknown, now: number): Track | null | undefined {
 
 export function coverOf(value: unknown): Cover | undefined {
   if (typeof value !== 'object' || value === null) return undefined
-  const { cover, id, png } = value as Record<string, unknown>
+  const { cover, id, jpeg } = value as Record<string, unknown>
   const name = cover ?? id
-  if (typeof name !== 'string' || typeof png !== 'string') return undefined
-  return { id: name, png: png.length <= COVER_LETTERS_MAX && /^[A-Za-z0-9+/=]*$/.test(png) ? png : '' }
+  if (typeof name !== 'string' || typeof jpeg !== 'string') return undefined
+  return { id: name, jpeg: jpeg.length <= COVER_LETTERS_MAX && /^[A-Za-z0-9+/=]*$/.test(jpeg) ? jpeg : '' }
 }
 
 export const positionOf = (track: Track, now: number) =>

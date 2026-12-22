@@ -6,7 +6,7 @@ import { coverOf, positionOf, scriptArgs, trackOf } from './music'
 import { MUSIC_LEASE, MUSIC_RETRY_AFTER, POSITION_DRIFT, PRESS_GUARD, PRESS_TIMEOUT } from './numbers'
 
 const trackAt = atom({ plugin: 'byom-status', key: 'track' } as const, null, { shape: 'track-1' })
-const coverAt = atom({ plugin: 'byom-status', key: 'cover' } as const, null, { shape: 'cover-1' })
+const coverAt = atom({ plugin: 'byom-status', key: 'cover' } as const, null, { shape: 'cover-2' })
 
 const me = crypto.randomUUID()
 let isWatching = false
@@ -30,7 +30,7 @@ async function showTrack($: EngineInterface, track: Track | null, now: number) {
   await update($, trackAt, () => track)
 }
 
-const stampOf = (cover: Cover) => `${cover.id}:${cover.png.length}`
+const stampOf = (cover: Cover) => `${cover.id}:${cover.jpeg.length}`
 
 async function showCover($: EngineInterface, cover: Cover) {
   coverStamp = stampOf(cover)

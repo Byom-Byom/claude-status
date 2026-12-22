@@ -27,6 +27,7 @@ export const DIAL_PARTS_MAX = 8
 export const CARD_AGENTS_MAX = 6
 
 export const REFRESH_EVERY = 2 * SECOND
+export const FIRST_VALUES_WAIT = SECOND
 export const USAGE_CHECK_EVERY = 15 * SECOND
 export const USAGE_ASK_EVERY = 5 * MINUTE
 export const USAGE_TIMEOUT = 15 * SECOND
@@ -37,7 +38,7 @@ export const PRESS_GUARD = 4 * SECOND
 export const PRESS_SETTLE = 400
 export const PRESS_TIMEOUT = 10 * SECOND
 export const POSITION_DRIFT = 2 * SECOND
-export const COVER_LETTERS_MAX = 120_000
+export const COVER_LETTERS_MAX = 16_000
 
 export const COLUMN_WIDTH = 7.7
 export const LINE_HEIGHT = 20

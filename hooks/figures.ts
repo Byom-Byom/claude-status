@@ -92,10 +92,13 @@ export function limitsOf(w: Words, app: Readings, asked: Readings, now: number):
   const timeRows = (reading: Reading, tell: (ms: number) => string): CardRow[] =>
     reading.resetsAt ? [{ label: w.reset, value: tell(reading.resetsAt) }, { label: w.left, value: span(w, reading.resetsAt - now) }] : []
   const dayClock = (ms: number) => `${day(w, ms)} ${clock(ms)}`
+  const weekNote = (reading: Reading) => (reading.resetsAt ? w.resetsAt(dayClock(reading.resetsAt)) : '')
+  const left = session?.resetsAt ? shortSpan(session.resetsAt - now) : ''
   return {
-    scoped: week && scoped && { name: scoped.name, percent: scoped.percent },
+    scoped: week && scoped && { name: scoped.name, percent: scoped.percent, note: weekNote(scoped) },
     week: week && {
       percent: week.percent,
+      note: weekNote(week),
       card: {
         title: w.weekTitle,
         side: `${week.percent}%`,
@@ -108,7 +111,8 @@ export function limitsOf(w: Words, app: Readings, asked: Readings, now: number):
     },
     session: session && {
       percent: session.percent,
-      left: session.resetsAt ? shortSpan(session.resetsAt - now) : '',
+      left,
+      note: left && w.resetsIn(left),
       card: {
         title: w.sessionTitle,
         side: `${session.percent}%`,

@@ -46,7 +46,7 @@ function Get-Cover($reference) {
     $crop = New-Object System.Drawing.Rectangle ([int](($image.Width - $side) / 2)), ([int](($image.Height - $side) / 2)), $side, $side
     $canvas.DrawImage($image, (New-Object System.Drawing.Rectangle 0, 0, 104, 104), $crop, 'Pixel')
     $out = New-Object System.IO.MemoryStream
-    $small.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
+    $small.Save($out, [System.Drawing.Imaging.ImageFormat]::Jpeg)
     $canvas.Dispose(); $small.Dispose(); $image.Dispose(); $stream.Dispose()
     [Convert]::ToBase64String($out.ToArray())
   } catch { '' }
@@ -73,8 +73,8 @@ while ([DateTime]::Now -lt $end) {
       if ($id -ne $track) { $track = $id; $cover = $null; $coverTries = 0 }
       if ($coverTries -lt 5) {
         $coverTries++
-        $png = Get-Cover $media.Thumbnail
-        if ($png -ne $cover) { $cover = $png; Write-Line @{ cover = $id; png = $png } }
+        $jpeg = Get-Cover $media.Thumbnail
+        if ($jpeg -ne $cover) { $cover = $jpeg; Write-Line @{ cover = $id; jpeg = $jpeg } }
       }
     }
     if ($key -ne $last -or ([DateTime]::Now - $sent).TotalSeconds -ge 10) { Write-Line $state; $last = $key; $sent = [DateTime]::Now }

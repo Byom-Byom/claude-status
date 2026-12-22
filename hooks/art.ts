@@ -1,8 +1,8 @@
 import type { Dial, DotTone, Tone } from '../types'
 import { LIMIT_ORANGE, LIMIT_RED, LINE_HEIGHT } from './numbers'
 
-const DARK = 'ink:#fff;white:#ececec;calm:#b9b9bf;off:#8e8e94;yellow:#ffd426;orange:#ff9f0a;red:#ff5a50;blue:#64b5ff;fill0:#6f6f76;fill1:#b35f00;fill2:#d93025'
-const LIGHT = 'ink:#000;white:#1c1c1e;calm:#5f5f66;off:#6b6b70;yellow:#a87900;orange:#a65300;red:#c4231a;blue:#0b62b8;fill0:#c4c4c9;fill1:#ffc069;fill2:#ff9b92'
+const DARK = 'ink:#fff;white:#ececec;calm:#b9b9bf;off:#8e8e94;yellow:#ffd426;orange:#ff9f0a;red:#ff5a50;blue:#64b5ff;purple:#b07cff;green:#30d158;fill0:#6f6f76;fill1:#b35f00;fill2:#d93025'
+const LIGHT = 'ink:#000;white:#1c1c1e;calm:#5f5f66;off:#6b6b70;yellow:#a87900;orange:#a65300;red:#c4231a;blue:#0b62b8;purple:#7a3fd6;green:#1f8a3b;fill0:#c4c4c9;fill1:#ffc069;fill2:#ff9b92'
 const vars = (list: string) => `svg{${list.split(';').map(one => `--${one}`).join(';')}}`
 const STYLE = `<style>${vars(LIGHT)}@media (prefers-color-scheme:dark){${vars(DARK)}}</style>`
 const FONT = "font-family=\"ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif\""
@@ -19,6 +19,8 @@ const GLYPHS = {
   context: '<path d="M5 6h14M5 12h14M5 18h8"/>',
   files: '<path d="M3.5 8V7a2.5 2.5 0 0 1 2.5-2.5h3.2a2 2 0 0 1 1.5.7l1.3 1.5h6a2.5 2.5 0 0 1 2.5 2.5V17a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 17z"/>',
   week: '<rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10.2h17M8 2.8v4M16 2.8v4"/>',
+  model: '<path d="M12 3.2l2.3 6.1 6.1 2.3-6.1 2.3L12 20l-2.3-6.1-6.1-2.3 6.1-2.3z"/>',
+  session: '<circle cx="12" cy="12" r="8.6"/><path d="M12 7v5.2l3.4 2"/>',
 }
 export type Glyph = keyof typeof GLYPHS
 
@@ -30,7 +32,7 @@ const buttonIcon = (body: string) => svg(18, LINE_HEIGHT, `<g transform="transla
 export const calendar = () => svg(17, 17, glyph('week', 'white', 17, 0, 2))
 export const folder = () => buttonIcon(glyph('files', 'white', 18, 0, 2))
 
-const RING: Record<Tone, string> = { plain: 'calm', dim: 'off', yellow: 'yellow', orange: 'orange', red: 'red', blue: 'blue' }
+const RING: Record<Tone, string> = { plain: 'calm', dim: 'off', yellow: 'yellow', orange: 'orange', red: 'red', blue: 'blue', purple: 'purple', green: 'green' }
 const ICON: Record<Tone, string> = { ...RING, plain: 'white' }
 
 export function dial({ percent, ring, icon, parts = 1, marks = [] }: Dial, name: Glyph, size: number) {
@@ -105,15 +107,15 @@ export function play(isPlaying: boolean, share: number | null, leftMs: number) {
 
 const NOTE = '<path d="M9 17.5V5.5l10-2v12" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--white)"/><circle cx="6.5" cy="17.5" r="2.5" style="fill:var(--white)"/><circle cx="16.5" cy="15.5" r="2.5" style="fill:var(--white)"/>'
 
-export function cover(png: string, size: number, isDim: boolean, over?: 'play' | 'pause') {
+export function cover(jpeg: string, size: number, isDim: boolean, over?: 'play' | 'pause') {
   const corner = `<clipPath id="r"><rect width="${size}" height="${size}" rx="8"/></clipPath>`
   const icon = size * 0.5625
   const edge = (size - icon) / 2
-  const picture = png
-    ? `<image href="data:image/png;base64,${png}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice"${isDim ? ' opacity=".5"' : ''}/>`
+  const picture = jpeg
+    ? `<image href="data:image/jpeg;base64,${jpeg}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice"${isDim ? ' opacity=".5"' : ''}/>`
     : `<rect width="${size}" height="${size}" ${ink('ink', 'fill', 0.12)}/>${over ? '' : `<g transform="translate(${n(edge)} ${n(edge)}) scale(${n(icon / 24)})">${NOTE}</g>`}`
   const button = over
-    ? `${png ? `<rect width="${size}" height="${size}" fill="#000" fill-opacity=".55"/>` : ''}<path transform="translate(${n(edge)} ${n(edge)}) scale(${n(icon / 24)})" d="${over === 'play' ? PLAY : PAUSE}" ${png ? 'fill="#fff"' : ink('white', 'fill')}/>`
+    ? `${jpeg ? `<rect width="${size}" height="${size}" fill="#000" fill-opacity=".55"/>` : ''}<path transform="translate(${n(edge)} ${n(edge)}) scale(${n(icon / 24)})" d="${over === 'play' ? PLAY : PAUSE}" ${jpeg ? 'fill="#fff"' : ink('white', 'fill')}/>`
     : ''
   return svg(size, size, `${corner}<g clip-path="url(#r)">${picture}${button}</g>`)
 }
