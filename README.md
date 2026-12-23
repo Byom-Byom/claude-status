@@ -23,7 +23,7 @@ A mod for the Claude desktop app that shows your usage limits, cache and context
 | Folder | Click it to open the file list |
 
 - Limits turn orange at 80% and red at 90%.
-- As the window narrows, less important items are hidden. At the narrowest, the band splits into two lines.
+- As the window narrows, labels, the folder button and music are hidden first, then the agents. The limits, the reset time, the cache and the context always stay. At the narrowest, the band splits into two lines and the hidden items other than music return where they fit.
 - On the new session screen, set the working folder below the prompt to see your limits and when they reset. Without a working folder, the band does not appear.
 
 ![The details for each item](images/cards-en.png)

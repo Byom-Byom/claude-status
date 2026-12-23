@@ -3,10 +3,10 @@ import type { Elements } from 'claude-code'
 import type { Band, Card, Cell, Music } from '../types'
 import * as art from './art'
 import { limitTone } from './figures'
-import { MUSIC, roomOf, scopedLabel, sessionParts, stageOf, textWidth } from './layout'
+import { MUSIC, roomOf, scopedLabel, stageOf, textWidth } from './layout'
 import type { Stage } from './layout'
 import { positionOf } from './music'
-import { BAND_TRIM, CARD_COLUMNS, CELL_GAP, COLUMN_WIDTH, LIMIT_RED, LINE_HEIGHT, TEXT_LIFT } from './numbers'
+import { BAND_TRIM, CARD_COLUMNS, COLUMN_WIDTH, LIMIT_RED, LINE_HEIGHT, TEXT_LIFT } from './numbers'
 import { wordsOf } from './words'
 
 export type Table = Elements['desktop']
@@ -111,7 +111,6 @@ function DialCell(table: Table, kind: 'agent' | 'cache' | 'context', cell: Cell,
 function LimitCells(table: Table, { limits }: Band, stage: Stage) {
   const { Box, Svg } = table
   const { week, scoped, session } = limits
-  const parts = session && sessionParts(session.percent, stage)
   return [
     week && (
       <Box key="week" alignItems="center" columnGap={0.75} flexShrink={0}>
@@ -125,9 +124,9 @@ function LimitCells(table: Table, { limits }: Band, stage: Stage) {
     ),
     session && (
       <Box key="session" alignItems="center" columnGap={0.75} flexShrink={0}>
-        {parts?.hasName && Label(table, '5h', false)}
+        {stage.isFull && Label(table, '5h', false)}
         <Svg source={art.battery(session.percent)} alt={`${session.card.title} ${session.percent}%`} width={47} height={18} />
-        {parts?.hasTime && session.left && Label(table, session.left, session.percent < LIMIT_RED)}
+        {session.left && Label(table, session.left, session.percent < LIMIT_RED)}
         {CardBox(table, 'left', CardBody(table, session.card))}
       </Box>
     ),
@@ -176,13 +175,13 @@ function MusicCell(table: Table, { track, cover }: Music, size: 'full' | 'mini',
 export function drawBand(table: Table, band: Band, music: Music | null, columns: number, now: number, press: Press) {
   const { Box, Svg } = table
   const { stage, place } = stageOf(band, columns, music !== null)
-  const gap = across(CELL_GAP)
+  const gap = across(stage.gap)
   const trim = -space(BAND_TRIM)
   const [top, bottom] = place === 'rows' ? [{ marginTop: trim }, { marginBottom: trim }] : [{ marginY: trim }, { marginY: trim }]
   const left = <Box alignItems="center" columnGap={gap} flexShrink={0} {...top}>{LimitCells(table, band, stage)}</Box>
   const right = (
     <Box alignItems="center" columnGap={gap} flexShrink={0} {...bottom}>
-      {!stage.isTiny && DialCell(table, 'agent', band.agent, stage, band.isEnglish, press)}
+      {stage.hasAgent && DialCell(table, 'agent', band.agent, stage, band.isEnglish, press)}
       {DialCell(table, 'cache', band.cache, stage, band.isEnglish, press)}
       {DialCell(table, 'context', band.context, stage, band.isEnglish, press)}
       {stage.hasFiles && Pressable(table, 'file', wordsOf(band.isEnglish).openFiles, press, <Svg source={art.folder()} alt="" width={18} height={LINE_HEIGHT} />)}
