@@ -10,6 +10,16 @@ A mod for the Claude desktop app that shows your usage limits, cache and context
 
 ![The band above the prompt](images/band.png)
 
+## Notice
+
+With every patch, Anthropic's Claude desktop app gains unwelcome features, and useless ones that only get in the way. If the band does not show up properly, the cause may be one of these features or a bug in the app, rather than an outdated mod or a problem in its code.
+
+### If the band is missing
+
+- Press Windows `F5` / Mac `Cmd+R` to reload the app window.
+- Don't worry, work in progress is not canceled. If the app warns you about unsaved work, save it first.
+- If you stop Claude after sending a message but before it replies, a [bug in the app](https://github.com/anthropics/claude-code/issues/119828) keeps the band hidden. The mod cannot fix this.
+
 ## What it shows
 
 | Item | Content |
