@@ -44,8 +44,10 @@ With every patch, Anthropic's Claude desktop app gains unwelcome features, and u
 
 - For every reply, Claude reads the earlier conversation, the files it opened and its instructions. While the cache lasts, this uses less of your limit.
 - Within a subscription's limits, the cache lasts one hour after the last reply. Past your limit or with an API key, it lasts 5 minutes by default.
-- If a conversation of 200k tokens or more gets no message for about 54 minutes, Claude Code writes a summary and uses it once the cache has expired.
-- To turn automatic summaries off, set `"idleCompaction": false` in Claude Code's settings file, `~/.claude/settings.json`.
+- Automatic summary: if a conversation of 200k tokens or more gets no message for about 54 minutes, Claude Code writes a summary and uses it once the cache has expired.
+- Auto-compact: this is a separate feature. When a conversation nears a set size (400k by default on 1M models), Claude Code replaces the earlier conversation with a summary, even while you are working. While auto-compact is on, the context item shows this size as the maximum.
+- To change the size at which automatic summaries apply, set it in Claude Code's settings file, `~/.claude/settings.json`, for example `"env": { "CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS": "300000" }`. It must be at least 100000 and smaller than the auto-compact size. The `Cache` item follows this size.
+- To turn automatic summaries off, set `"idleCompaction": false` in the same file.
 
 ## Install
 
