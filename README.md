@@ -70,7 +70,8 @@ Add settings to the install command, for example `--config music=true`. To chang
 
 ## Notes
 
-- The band appears only in the Code tab of the Claude desktop app. Tested with Claude Code 2.1.354.
+- The band appears only in the Code tab of the Claude desktop app, in sessions that run on your computer. Tested with Claude Code 2.1.354.
+- It does not appear in cloud sessions, because a mod installed on your computer does not reach them. A session you start from your phone is also a cloud session if it shows "Cloud" below the prompt.
 - Limits appear only when you are signed in with a subscription.
 - The terminal view from 1.x is not available in 2.0.
 
