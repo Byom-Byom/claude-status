@@ -157,7 +157,7 @@ export function cacheOf(w: Words, facts: CacheFacts, now: number): Cell {
       return cell({ ring: 'red', isSolid: true }, w.expired, 'red', w.noSummary,
         { side: w.expired, rows: [expiry, reread], notes: [w.noteReread, w.noteKept] })
     if (hasSummary)
-      return cell({ percent: 100, ring: 'blue', icon: 'blue' }, w.expired, 'blue', w.usesSummary,
+      return cell({ percent: 100, ring: 'blue', icon: 'blue' }, w.expired, 'blue', w.summaryMade,
         { side: w.expired, rows: [expiry, { label: w.nextMessage, value: w.usesSummary }], notes: [w.noteSummaryUsed, w.noteAsleep] })
     const tone = isLong ? 'red' : 'dim'
     return cell({ ring: tone, icon: tone }, w.expired, tone, 'Cache',
