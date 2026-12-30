@@ -1,7 +1,8 @@
 import { MINUTE } from './numbers'
 
 const KO = {
-  soonSummary: '곧 요약', soonExpiry: '곧 만료', summary: '요약본', expired: '만료', waiting: '대기', compacted: '압축됨',
+  untilSummary: '뒤 요약', summaryMade: '요약본 있음', summaryBlocked: '요약 불가', noSummary: '요약본 없음', expiresIn: (left: string) => `만료 ${left}`,
+  soonExpiry: '곧 만료', expired: '만료', waiting: '대기', compacted: '압축됨',
   week: '주간', session: '5시간', resetsAt: (at: string) => `${at} 초기화`, resetsIn: (left: string) => `${left} 뒤 초기화`,
   weekTitle: '주간 한도', sessionTitle: '5시간 한도', reset: '재설정', left: '남은 시간', pace: '지금 속도로 쓰면',
   enough: '재설정까지 충분', spent: '한도 도달', runsOut: (at: string) => `${at} 무렵 소진`,
@@ -11,10 +12,12 @@ const KO = {
   noteWaiting: '답변을 받으면 캐시의 남은 시간을 표시합니다.',
   noteReads: '답할 때마다 대화, 파일, 지침을 모두 읽습니다.',
   noteCached: '캐시가 있으면 이때 드는 사용량이 줄어듭니다.',
-  noteSummaryOn: (m: number) => `약 ${m}분 쉬면 요약본을 만들어 만료 뒤 씁니다.`,
   noteSummaryOff: '만료 뒤에도 요약 없이 전체 대화로 이어집니다.',
   noteKeep: (at: string) => `${at} 전에 보내면 전체 대화로 이어집니다.`,
-  noteThenSummary: '그 뒤에는 요약본으로 이어집니다.',
+  noteThenSummary: (m: number) => `${m}분 후부터는 요약된 대화로 시작합니다.`,
+  blockedAt: (p: number) => `불가 (주간 ${p}% 이상)`,
+  noteBlocked: (p: number) => `주간 ${p}%부터는 요약되지 않을 수 있습니다.`,
+  noteBeforeAway: '자리를 비우기 전에 인수인계를 작성하거나 /compact를 실행하세요.',
   noteSummaryUsed: '요약본만 읽어 사용량이 줄어듭니다.',
   noteAsleep: '절전 상태였다면 요약본 없이 모두 읽습니다.',
   noteRereadSoon: (at: string) => `${at}부터 대화, 파일, 지침을 새로 읽습니다.`,
@@ -37,7 +40,8 @@ const KO = {
 }
 
 const EN: typeof KO = {
-  soonSummary: 'Summary', soonExpiry: 'Expiring', summary: 'Summary', expired: 'Expired', waiting: 'Waiting', compacted: 'Waiting',
+  untilSummary: 'to summary', summaryMade: 'Summarized', summaryBlocked: 'No summary', noSummary: 'No summary', expiresIn: left => `Expires ${left}`,
+  soonExpiry: 'Expiring', expired: 'Expired', waiting: 'Waiting', compacted: 'Waiting',
   week: 'Week', session: '5-hour', resetsAt: at => `Resets ${at}`, resetsIn: left => `Resets in ${left}`,
   weekTitle: 'Weekly limit', sessionTitle: '5-hour limit', reset: 'Resets', left: 'Time left', pace: 'At this pace',
   enough: 'Lasts until reset', spent: 'Limit reached', runsOut: at => `Runs out around ${at}`,
@@ -47,10 +51,12 @@ const EN: typeof KO = {
   noteWaiting: 'The time left on the cache appears after a reply.',
   noteReads: 'Claude reads the conversation, files and instructions for every reply.',
   noteCached: 'With the cache, this uses less of your limit.',
-  noteSummaryOn: m => `After about ${m} minutes without a message, a summary is written for use after expiry.`,
   noteSummaryOff: 'After expiry, the full conversation continues with no summary.',
   noteKeep: at => `Send a message before ${at} to keep the full conversation.`,
-  noteThenSummary: 'After that, Claude continues from the summary.',
+  noteThenSummary: m => `After ${m} min, Claude starts from a summary of it.`,
+  blockedAt: p => `Unavailable (week ${p}%+)`,
+  noteBlocked: p => `From ${p}% of the weekly limit, auto summary may not run.`,
+  noteBeforeAway: 'Before you step away, write a handover or run /compact.',
   noteSummaryUsed: 'Reading only the summary uses less of your limit.',
   noteAsleep: 'If the computer was asleep, there is no summary and everything is read.',
   noteRereadSoon: at => `From ${at}, the conversation, files and instructions are read from scratch.`,

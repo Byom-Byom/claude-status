@@ -1,8 +1,8 @@
 import type { Dial, DotTone, Tone } from '../types'
 import { LIMIT_ORANGE, LIMIT_RED, LINE_HEIGHT } from './numbers'
 
-const DARK = 'ink:#fff;white:#ececec;calm:#b9b9bf;off:#8e8e94;yellow:#ffd426;orange:#ff9f0a;red:#ff5a50;blue:#64b5ff;purple:#b07cff;green:#30d158;fill0:#6f6f76;fill1:#b35f00;fill2:#d93025'
-const LIGHT = 'ink:#000;white:#1c1c1e;calm:#5f5f66;off:#6b6b70;yellow:#a87900;orange:#a65300;red:#c4231a;blue:#0b62b8;purple:#7a3fd6;green:#1f8a3b;fill0:#c4c4c9;fill1:#ffc069;fill2:#ff9b92'
+const DARK = 'ink:#fff;white:#ececec;calm:#b9b9bf;off:#8e8e94;yellow:#ffd426;orange:#ff9f0a;red:#ff5a50;blue:#64b5ff;purple:#b07cff;green:#30d158;cut:#1c1c1e;fill0:#6f6f76;fill1:#b35f00;fill2:#d93025'
+const LIGHT = 'ink:#000;white:#1c1c1e;calm:#5f5f66;off:#6b6b70;yellow:#a87900;orange:#a65300;red:#c4231a;blue:#0b62b8;purple:#7a3fd6;green:#1f8a3b;cut:#fff;fill0:#c4c4c9;fill1:#ffc069;fill2:#ff9b92'
 const vars = (list: string) => `svg{${list.split(';').map(one => `--${one}`).join(';')}}`
 const STYLE = `<style>${vars(LIGHT)}@media (prefers-color-scheme:dark){${vars(DARK)}}</style>`
 const FONT = "font-family=\"ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif\""
@@ -13,8 +13,10 @@ const ink = (name: string, part: 'stroke' | 'fill' = 'stroke', opacity = 1) =>
   `style="${part}:var(--${name})${opacity < 1 ? `;${part}-opacity:${opacity}` : ''}"`
 const n = (value: number) => String(Math.round(value * 1000) / 1000)
 
+const FLAME = '<path d="M12 2.8c.8 3.5 5.8 6 5.8 11a5.8 5.8 0 0 1-11.6 0c0-2.6 1.3-4.2 2.7-5.5.3 1.7 1.1 2.9 2.2 3.3.5-3.1-.2-5.9.9-8.8z"/>'
 const GLYPHS = {
-  cache: '<path d="M12 2.8c.8 3.5 5.8 6 5.8 11a5.8 5.8 0 0 1-11.6 0c0-2.6 1.3-4.2 2.7-5.5.3 1.7 1.1 2.9 2.2 3.3.5-3.1-.2-5.9.9-8.8z"/>',
+  cache: FLAME,
+  blocked: `${FLAME}<path d="M4 4l16 16"/>`,
   agent: '<path d="M10.6 8.9 7.3 14.6M13.4 8.9l3.3 5.7M9 17.2h6"/><circle cx="12" cy="6.3" r="2.8"/><circle cx="6" cy="17.2" r="2.8"/><circle cx="18" cy="17.2" r="2.8"/>',
   context: '<path d="M5 6h14M5 12h14M5 18h8"/>',
   files: '<path d="M3.5 8V7a2.5 2.5 0 0 1 2.5-2.5h3.2a2 2 0 0 1 1.5.7l1.3 1.5h6a2.5 2.5 0 0 1 2.5 2.5V17a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 17z"/>',
@@ -35,7 +37,11 @@ export const folder = () => buttonIcon(glyph('files', 'white', 18, 0, 2))
 const RING: Record<Tone, string> = { plain: 'calm', dim: 'off', yellow: 'yellow', orange: 'orange', red: 'red', blue: 'blue', purple: 'purple', green: 'green' }
 const ICON: Record<Tone, string> = { ...RING, plain: 'white' }
 
-export function dial({ percent, ring, icon, parts = 1, marks = [] }: Dial, name: Glyph, size: number) {
+export function dial({ percent, ring, icon, parts = 1, marks = [], isSolid = false }: Dial, name: Glyph, size: number) {
+  if (isSolid) {
+    const inner = size < 30 ? 16 : 18
+    return svg(size, size, `<circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}" ${ink(RING[ring], 'fill')}/>${glyph('blocked', 'cut', inner, (size - inner) / 2, 2.2)}`)
+  }
   const width = size < 30 ? 3 : 3.2
   const center = size / 2
   const r = (size - width) / 2

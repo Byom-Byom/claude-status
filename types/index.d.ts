@@ -10,7 +10,7 @@ export type Card = {
   notes?: string[]
 }
 
-export type Dial = { percent: number; ring: Tone; icon: Tone; parts?: number; marks?: number[] }
+export type Dial = { percent: number; ring: Tone; icon: Tone; parts?: number; marks?: number[]; isSolid?: boolean }
 export type Cell = { dial: Dial; value: string; tone: Tone; name: string; card: Card }
 
 export type Limits = {

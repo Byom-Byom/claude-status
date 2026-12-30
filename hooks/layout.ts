@@ -20,7 +20,7 @@ export const MUSIC = {
   mini: { left: 16, right: 16, margin: MINI_MUSIC_MARGIN },
 }
 
-const WIDTHS: Record<string, number> = { ' ': 4.9, '.': 3.1, '/': 5.6, '%': 11.7, '✓': 9.6, '<': 9.8, l: 3.5, i: 3.5, t: 4.9, r: 5, m: 12.3, w: 10.4, M: 12.9, W: 13.4 }
+const WIDTHS: Record<string, number> = { ' ': 4.9, '.': 3.1, '/': 5.6, '%': 11.7, '✓': 9.6, '<': 9.8, l: 3.5, i: 3.5, t: 4.9, r: 5, m: 12.3, w: 10.4, M: 12.9, N: 10.5, W: 13.4 }
 export function textWidth(text: string, size = 14, isBold = false) {
   let width = 0
   for (const letter of text) width += WIDTHS[letter] ?? (/[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(letter) ? 14 : /[A-Z]/.test(letter) ? 8.8 : 7.72)

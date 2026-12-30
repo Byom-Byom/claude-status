@@ -19,7 +19,7 @@ export const WEEK_PACE_AFTER = DAY
 export const LONG_CACHE = HOUR
 export const SHORT_CACHE = 5 * MINUTE
 export const SUMMARY_LEFT = 6 * MINUTE
-export const SUMMARY_SOON_LEFT = 16 * MINUTE
+export const SUMMARY_BLOCKED_FROM = 70
 export const EXPIRY_SOON_LEFT = 10 * MINUTE
 export const SHORT_CACHE_SOON_LEFT = MINUTE
 

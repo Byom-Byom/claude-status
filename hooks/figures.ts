@@ -1,7 +1,7 @@
 import type { AgentRow, Card, CardRow, Cell, Limits, Tone } from '../types'
 import {
   CARD_AGENTS_MAX, COMPACT_ORANGE, COMPACT_RED, DIAL_PARTS_MAX, EXPIRY_SOON_LEFT, LIMIT_ORANGE, LIMIT_RED, LONG_CACHE, LONG_TOKENS, MINUTE,
-  RECOMMENDED_TOKENS, SESSION_LENGTH, SESSION_PACE_AFTER, SHORT_CACHE, SHORT_CACHE_SOON_LEFT, SUMMARY_LEFT, SUMMARY_SOON_LEFT, WEEK_LENGTH, WEEK_PACE_AFTER,
+  RECOMMENDED_TOKENS, SESSION_LENGTH, SESSION_PACE_AFTER, SHORT_CACHE, SHORT_CACHE_SOON_LEFT, SUMMARY_BLOCKED_FROM, SUMMARY_LEFT, WEEK_LENGTH, WEEK_PACE_AFTER,
 } from './numbers'
 import { clean, clock, day, kilo, kiloFine, shortSpan, span } from './words'
 import type { Words } from './words'
@@ -128,6 +128,7 @@ export type CacheFacts = {
   expiresAt?: number
   isWarm: boolean
   hasSummary: boolean
+  isSummaryBlocked?: boolean
   isSummaryOff: boolean
   readShare?: number
 }
@@ -152,8 +153,11 @@ export function cacheOf(w: Words, facts: CacheFacts, now: number): Cell {
   const reread = { label: w.reread, value: kilo(tokens) }
 
   if (left === 0) {
+    if (hasSummary && facts.isSummaryBlocked)
+      return cell({ ring: 'red', isSolid: true }, w.expired, 'red', w.noSummary,
+        { side: w.expired, rows: [expiry, reread], notes: [w.noteReread, w.noteKept] })
     if (hasSummary)
-      return cell({ ring: 'blue', icon: 'blue' }, w.expired, 'blue', w.summary,
+      return cell({ percent: 100, ring: 'blue', icon: 'blue' }, w.expired, 'blue', w.usesSummary,
         { side: w.expired, rows: [expiry, { label: w.nextMessage, value: w.usesSummary }], notes: [w.noteSummaryUsed, w.noteAsleep] })
     const tone = isLong ? 'red' : 'dim'
     return cell({ ring: tone, icon: tone }, w.expired, tone, 'Cache',
@@ -171,13 +175,16 @@ export function cacheOf(w: Words, facts: CacheFacts, now: number): Cell {
     return cell({ percent, ring: isEnding ? 'orange' : 'plain', icon: isEnding ? 'orange' : 'plain' }, value, isEnding ? 'orange' : 'plain',
       isEnding ? w.soonExpiry : 'Cache', card([w.noteReads, w.noteCached, w.noteFive]))
   }
+  if (hasSummary && facts.isSummaryBlocked)
+    return cell({ ring: 'orange', isSolid: true }, w.summaryBlocked, 'orange', w.expiresIn(value),
+      card([w.noteBlocked(SUMMARY_BLOCKED_FROM), w.noteBeforeAway], [{ label: w.autoSummary, value: w.blockedAt(SUMMARY_BLOCKED_FROM) }]))
   if (hasSummary) {
-    const marks = [(SUMMARY_LEFT / LONG_CACHE) * 100]
     const middle = [{ label: w.autoSummary, value: w.around(clock(expiresAt - SUMMARY_LEFT)) }]
-    if (left <= SUMMARY_LEFT)
-      return cell({ percent, ring: 'orange', icon: 'orange', marks }, value, 'orange', w.soonExpiry, card([w.noteKeep(at), w.noteThenSummary], middle))
-    if (left <= SUMMARY_SOON_LEFT) return cell({ percent, ring: 'yellow', marks }, value, 'plain', w.soonSummary, card([w.noteKeep(at), w.noteThenSummary], middle))
-    return cell({ percent, marks }, value, 'plain', 'Cache', card([w.noteReads, w.noteCached, w.noteSummaryOn((LONG_CACHE - SUMMARY_LEFT) / MINUTE)], middle))
+    const notes = [w.noteKeep(at), w.noteThenSummary(Math.max(1, minutes))]
+    const untilSummary = left - SUMMARY_LEFT
+    if (untilSummary <= 0) return cell({ percent: 100, ring: 'blue', icon: 'blue' }, w.summaryMade, 'blue', w.expiresIn(value), card(notes, middle))
+    const share = (Math.max(0.5, Math.floor(untilSummary / MINUTE)) * MINUTE) / (LONG_CACHE - SUMMARY_LEFT)
+    return cell({ percent: Math.min(100, share * 100), ring: 'blue', icon: 'blue' }, shortSpan(untilSummary), 'plain', w.untilSummary, card(notes, middle))
   }
   if (left < EXPIRY_SOON_LEFT) {
     const tone = isLong ? 'orange' : 'plain'

@@ -4,11 +4,11 @@ import type { EngineInterface, TurnUsage } from 'claude-code'
 import type { AgentRow, Band } from '../types'
 import { agentsOf, cacheOf, contextOf, limitsOf, nextAppReadings, nextBatch, readingsOfApp } from './figures'
 import type { Readings } from './figures'
-import { LONG_TOKENS, MINUTE, SUMMARY_TOKENS_MIN } from './numbers'
+import { LONG_TOKENS, MINUTE, SUMMARY_BLOCKED_FROM, SUMMARY_LEFT, SUMMARY_TOKENS_MIN } from './numbers'
 import { asked } from './usage'
 import { wordsOf } from './words'
 
-const bandAt = atom({ plugin: 'byom-status', key: 'band' } as const, null, { shape: 'band-3' })
+const bandAt = atom({ plugin: 'byom-status', key: 'band' } as const, null, { shape: 'band-4' })
 const batchAt = atom({ plugin: 'byom-status', key: 'batch' } as const, null, { shape: 'batch-1' })
 
 type Talk = {
@@ -17,6 +17,7 @@ type Talk = {
   needsFrame: boolean
   isCompacted: boolean
   cache?: { ttl: '5m' | '1h'; expiresAt: number }
+  isSummaryBlocked?: boolean
   readShare?: number
   agentTokens: { key: string; sum: number }
 }
@@ -88,13 +89,16 @@ export async function refresh($: EngineInterface, now: number, isEnglish: boolea
   const w = wordsOf(isEnglish)
   const cache = usage.promptCache
   if (cache?.expiresAt !== undefined) talk.cache = { ttl: cache.ttl, expiresAt: cache.expiresAt }
+  const limits = limitsOf(w, app, asked, now)
+  const isSummaryDue = !cache?.isWarm || (talk.cache !== undefined && talk.cache.expiresAt - now <= SUMMARY_LEFT)
+  if (limits.week && (!isSummaryDue || talk.isSummaryBlocked === undefined)) talk.isSummaryBlocked = limits.week.percent >= SUMMARY_BLOCKED_FROM
   const band: Band = {
     isEnglish,
-    limits: limitsOf(w, app, asked, now),
+    limits,
     agent: agentsOf(w, agents, talk.agentTokens.sum, now),
     cache: cacheOf(w, {
       tokens, ...talk.cache, isWarm: cache?.isWarm ?? false,
-      hasSummary: canSummarize && tokens !== undefined && tokens >= summaryFrom, isSummaryOff: !canSummarize, readShare: talk.readShare,
+      hasSummary: canSummarize && tokens !== undefined && tokens >= summaryFrom, isSummaryBlocked: talk.isSummaryBlocked, isSummaryOff: !canSummarize, readShare: talk.readShare,
     }, now),
     context: contextOf(w, {
       tokens, isCompacted: talk.isCompacted, max: talk.frame?.max ?? usage.context.window,
