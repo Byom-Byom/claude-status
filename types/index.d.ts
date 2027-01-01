@@ -52,9 +52,10 @@ export type AgentRow = {
   startedAt: number
   endedAt: number | null
   tokens: number
+  end?: 'failed' | 'stopped'
 }
 
-export type AgentBatch = { session: string; agents: AgentRow[] }
+export type AgentBatch = { session: string; since: number; agents: AgentRow[]; past: AgentRow[] }
 
 declare module 'claude-code' {
   interface PluginState {

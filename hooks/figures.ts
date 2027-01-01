@@ -1,7 +1,8 @@
-import type { AgentRow, Card, CardRow, Cell, Limits, Tone } from '../types'
+import type { AgentBatch, AgentRow, Card, CardRow, Cell, Limits, Tone } from '../types'
 import {
   CARD_AGENTS_MAX, COMPACT_ORANGE, COMPACT_RED, DIAL_PARTS_MAX, EXPIRY_SOON_LEFT, LIMIT_ORANGE, LIMIT_RED, LONG_CACHE, LONG_TOKENS, MINUTE,
-  RECOMMENDED_TOKENS, SESSION_LENGTH, SESSION_PACE_AFTER, SHORT_CACHE, SHORT_CACHE_SOON_LEFT, SUMMARY_BLOCKED_FROM, SUMMARY_LEFT, WEEK_LENGTH, WEEK_PACE_AFTER,
+  RECOMMENDED_TOKENS, SESSION_LENGTH, SESSION_PACE_AFTER, SHORT_CACHE, SHORT_CACHE_SOON_LEFT, SUMMARY_BLOCKED_FROM, SUMMARY_KEPT, SUMMARY_LEFT, SUMMARY_TIME,
+  WEEK_LENGTH, WEEK_PACE_AFTER,
 } from './numbers'
 import { clean, clock, day, kilo, kiloFine, shortSpan, span } from './words'
 import type { Words } from './words'
@@ -122,12 +123,51 @@ export function limitsOf(w: Words, app: Readings, asked: Readings, now: number):
   }
 }
 
+export type Cache = { ttl: '5m' | '1h'; expiresAt: number }
+export type Reopened = { session: string; lastAt: number; openedAt: number; isExpired: boolean }
+
+export function reopenedCache({ lastAt, openedAt, isExpired }: Reopened, hasPlan: boolean): Cache | undefined {
+  const passed = openedAt - lastAt
+  if (isExpired && passed <= SHORT_CACHE) return undefined
+  const isLong = isExpired ? passed > LONG_CACHE : passed > SHORT_CACHE || hasPlan
+  return isLong ? { ttl: '1h', expiresAt: lastAt + LONG_CACHE } : { ttl: '5m', expiresAt: lastAt + SHORT_CACHE }
+}
+
+export type SummaryFile = 'made' | 'none' | 'unknown'
+export type Summary = 'planned' | 'blocked' | 'making' | 'made' | 'saved' | 'none' | 'unknown'
+
+export function summaryFileOf(text: string, session: string, lastAt: number, now: number): SummaryFile {
+  let file: Record<string, unknown>
+  try {
+    file = recordOf(JSON.parse(text))
+  } catch {
+    return 'unknown'
+  }
+  const { sessionId, agentKey, createdAt, isIdleSummary = false } = file
+  const madeAt = typeof createdAt === 'string' ? Date.parse(createdAt) : NaN
+  if (typeof sessionId !== 'string' || typeof agentKey !== 'string' || typeof isIdleSummary !== 'boolean' || Number.isNaN(madeAt)) return 'unknown'
+  const isOurs = isIdleSummary && sessionId === session && agentKey === 'main'
+  return isOurs && madeAt >= lastAt - SUMMARY_TIME && now - madeAt < SUMMARY_KEPT ? 'made' : 'none'
+}
+
+export function summaryOf(facts: { isTarget: boolean; isReopened: boolean; isBlocked: boolean; file?: SummaryFile; passed: number }): Summary | undefined {
+  const { isTarget, isReopened, isBlocked, file, passed } = facts
+  if (!isTarget) return undefined
+  const late = passed - (LONG_CACHE - SUMMARY_LEFT)
+  if (late < 0) return isReopened ? undefined : isBlocked ? 'blocked' : 'planned'
+  if (file === 'made') return isReopened ? 'saved' : 'made'
+  if (file === 'unknown') return 'unknown'
+  if (late < SUMMARY_TIME && !isReopened) return isBlocked ? 'blocked' : 'making'
+  return 'none'
+}
+
 export type CacheFacts = {
   tokens?: number
   ttl?: '5m' | '1h'
   expiresAt?: number
   isWarm: boolean
-  hasSummary: boolean
+  summary?: Summary
+  isReopened?: boolean
   isSummaryBlocked?: boolean
   isSummaryOff: boolean
   readShare?: number
@@ -145,23 +185,26 @@ export function cacheOf(w: Words, facts: CacheFacts, now: number): Cell {
 
   const isLong = tokens >= LONG_TOKENS
   const isShortCache = ttl === '5m'
-  const hasSummary = facts.hasSummary && !isShortCache
+  const { summary } = facts
   const left = facts.isWarm ? Math.max(0, expiresAt - now) : 0
   const at = clock(expiresAt)
   const title = isLong && facts.isSummaryOff && !isShortCache ? w.cacheTitleOff : w.cacheTitle
-  const expiry = { label: w.cacheExpiry, value: at }
+  const expiry = { label: w.cacheExpiry, value: left === 0 && day(w, expiresAt) !== day(w, now) ? `${day(w, expiresAt)} ${at}` : at }
   const reread = { label: w.reread, value: kilo(tokens) }
 
   if (left === 0) {
-    if (hasSummary && facts.isSummaryBlocked)
+    if (summary === 'none')
       return cell({ ring: 'red', isSolid: true }, w.expired, 'red', w.noSummary,
-        { side: w.expired, rows: [expiry, reread], notes: [w.noteReread, w.noteKept] })
-    if (hasSummary)
+        { side: w.expired, rows: [expiry, reread], notes: [facts.isSummaryBlocked ? w.noteBlocked(SUMMARY_BLOCKED_FROM) : facts.isReopened ? w.noteClosed : w.noteAsleep, w.noteReread, w.noteKept] })
+    if (summary === 'made')
       return cell({ percent: 100, ring: 'blue', icon: 'blue' }, w.expired, 'blue', w.summaryMade,
-        { side: w.expired, rows: [expiry, { label: w.nextMessage, value: w.usesSummary }], notes: [w.noteSummaryUsed, w.noteAsleep] })
+        { side: w.expired, rows: [expiry, { label: w.nextMessage, value: w.usesSummary }], notes: [w.noteSummaryUsed] })
+    if (summary === 'saved')
+      return cell({ percent: 100, ring: 'blue', icon: 'blue' }, w.expired, 'blue', w.summarySaved,
+        { side: w.expired, rows: [expiry, reread], notes: [w.noteSaved, w.noteSavedUnused] })
     const tone = isLong ? 'red' : 'dim'
     return cell({ ring: tone, icon: tone }, w.expired, tone, 'Cache',
-      { title, side: w.expired, rows: [expiry, reread], notes: [w.noteReread, isLong ? w.noteKept : w.noteShort] })
+      { title, side: w.expired, rows: [expiry, reread], notes: [w.noteReread, isLong ? w.noteKept : w.noteShort, ...(summary === 'unknown' ? [w.noteSummaryUnknown] : [])] })
   }
 
   const minutes = Math.floor(left / MINUTE)
@@ -175,14 +218,16 @@ export function cacheOf(w: Words, facts: CacheFacts, now: number): Cell {
     return cell({ percent, ring: isEnding ? 'orange' : 'plain', icon: isEnding ? 'orange' : 'plain' }, value, isEnding ? 'orange' : 'plain',
       isEnding ? w.soonExpiry : 'Cache', card([w.noteReads, w.noteCached, w.noteFive]))
   }
-  if (hasSummary && facts.isSummaryBlocked)
+  if (summary === 'blocked')
     return cell({ ring: 'orange', isSolid: true }, w.summaryBlocked, 'orange', w.expiresIn(value),
       card([w.noteBlocked(SUMMARY_BLOCKED_FROM), w.noteBeforeAway], [{ label: w.autoSummary, value: w.blockedAt(SUMMARY_BLOCKED_FROM) }]))
-  if (hasSummary) {
-    const middle = [{ label: w.autoSummary, value: w.around(clock(expiresAt - SUMMARY_LEFT)) }]
+  if (summary === 'making')
+    return cell({ percent: 100, ring: 'blue', icon: 'blue' }, w.summarizing, 'blue', w.expiresIn(value), card([w.noteSummarizing, w.noteKeep(at)]))
+  if (summary === 'planned' || summary === 'made') {
+    const middle = summary === 'made' ? [] : [{ label: w.autoSummary, value: w.around(clock(expiresAt - SUMMARY_LEFT)) }]
     const notes = [w.noteKeep(at), w.noteThenSummary(Math.max(1, minutes))]
-    const untilSummary = left - SUMMARY_LEFT
-    if (untilSummary <= 0) return cell({ percent: 100, ring: 'blue', icon: 'blue' }, w.summaryMade, 'blue', w.expiresIn(value), card(notes, middle))
+    if (summary === 'made') return cell({ percent: 100, ring: 'blue', icon: 'blue' }, w.summaryMade, 'blue', w.expiresIn(value), card(notes, middle))
+    const untilSummary = Math.max(0, left - SUMMARY_LEFT)
     const share = (Math.max(0.5, Math.floor(untilSummary / MINUTE)) * MINUTE) / (LONG_CACHE - SUMMARY_LEFT)
     return cell({ percent: Math.min(100, share * 100), ring: 'blue', icon: 'blue' }, shortSpan(untilSummary), 'plain', w.untilSummary, card(notes, middle))
   }
@@ -242,43 +287,59 @@ export const modelName = (id: string) => {
 }
 
 export type AgentSeen = Omit<AgentRow, 'endedAt'> & { isActive: boolean }
+export type Batch = Omit<AgentBatch, 'session'>
 
-export function nextBatch(held: readonly AgentRow[], seen: readonly AgentSeen[], now: number): AgentRow[] {
-  const active = seen.filter(one => one.isActive)
-  const isOver = held.every(one => one.endedAt !== null)
-  const base = isOver && active.length > 0 ? [] : held
+export function nextBatch(held: Batch, seen: readonly AgentSeen[], now: number, { workAt = 0, isReopened = false } = {}): Batch {
   const rowOf = ({ isActive, ...row }: AgentSeen, endedAt: number | null): AgentRow => ({ ...row, endedAt: isActive ? null : endedAt })
-  const kept = base.map(row => {
+  const rows = held.agents.map((row): AgentRow => {
     const current = seen.find(one => one.id === row.id)
-    return current ? rowOf(current, row.endedAt ?? now) : { ...row, endedAt: row.endedAt ?? now }
+    if (current) return rowOf(current, row.endedAt ?? now)
+    if (row.endedAt !== null) return row
+    return { ...row, endedAt: now, ...(isReopened ? { end: 'stopped' as const } : {}) }
   })
-  return [...kept, ...active.filter(one => !base.some(row => row.id === one.id)).map(one => rowOf(one, null))]
+  const isNewWork = isReopened || workAt > held.since
+  const since = isReopened ? now : Math.max(workAt, held.since)
+  const over = isNewWork ? rows.filter(row => row.endedAt !== null) : []
+  const added = seen
+    .filter(one => (one.isActive || one.startedAt >= since) && !rows.some(row => row.id === one.id))
+    .map(one => rowOf(one, now))
+  const agents = [...rows.filter(row => !over.includes(row)), ...added]
+  return { since, agents, past: (over.length ? over : held.past).filter(row => !agents.some(one => one.id === row.id)) }
 }
 
-export function agentsOf(w: Words, agents: readonly AgentRow[], tokens: number, now: number): Cell {
-  const run = agents.filter(one => one.endedAt === null).length
+const tokensOf = (agents: readonly AgentRow[]) => agents.reduce((sum, one) => sum + one.tokens, 0)
+
+function agentRows(w: Words, agents: readonly AgentRow[], tokens: number, now: number): CardRow[] {
+  const sorted = [...agents].sort((a, b) => Number(a.endedAt !== null) - Number(b.endedAt !== null))
+  const shown = sorted.slice(0, agents.length > CARD_AGENTS_MAX ? CARD_AGENTS_MAX - 1 : CARD_AGENTS_MAX)
+  return [
+    ...shown.map(one => ({
+      label: [modelName(one.model), w.efforts[one.effort] ?? clean(one.effort, 10)].filter(Boolean).join(' · '),
+      value: [clean(one.task, 40), one.end ? w.agentEnds[one.end] : span(w, (one.endedAt ?? now) - one.startedAt)].filter(Boolean).join(' · '),
+    })),
+    ...(agents.length > shown.length ? [{ label: w.more, value: w.count(agents.length - shown.length) }] : []),
+    ...(tokens > 0 ? [{ label: w.tokens, value: kiloFine(tokens) }] : []),
+  ]
+}
+
+export function agentsOf(w: Words, { agents, past }: Pick<Batch, 'agents' | 'past'>, tokens: number, now: number): Cell {
   const all = agents.length
   if (all === 0)
     return {
       dial: { percent: 0, ring: 'dim', icon: 'dim' }, value: '0', tone: 'dim', name: 'Agent',
-      card: { title: w.agentTitle, side: w.agentNone, rows: [], notes: [w.noteAgentNone] },
+      card: past.length
+        ? { title: w.agentTitle, side: w.agentPast, rows: agentRows(w, past, tokensOf(past), now) }
+        : { title: w.agentTitle, side: w.agentNone, rows: [], notes: [w.noteAgentNone] },
     }
-  const sorted = [...agents].sort((a, b) => Number(a.endedAt !== null) - Number(b.endedAt !== null))
-  const shown = sorted.slice(0, all > CARD_AGENTS_MAX ? CARD_AGENTS_MAX - 1 : CARD_AGENTS_MAX)
+  const run = agents.filter(one => one.endedAt === null).length
+  const failed = agents.filter(one => one.end === 'failed').length
+  const stopped = agents.filter(one => one.end === 'stopped').length
+  const done = all - run - failed - stopped
+  const tone: Tone = !run && failed ? 'orange' : 'plain'
   return {
-    dial: { percent: ((all - run) / all) * 100, ring: 'plain', icon: 'plain', parts: all > DIAL_PARTS_MAX ? 1 : all },
-    value: run ? String(run) : `✓${all}`, tone: 'plain', name: 'Agent',
-    card: {
-      title: w.agentTitle,
-      side: w.agentSide(run, all - run),
-      rows: [
-        ...shown.map(one => ({
-          label: [modelName(one.model), w.efforts[one.effort] ?? clean(one.effort, 10)].filter(Boolean).join(' · '),
-          value: [clean(one.task, 40), span(w, (one.endedAt ?? now) - one.startedAt)].filter(Boolean).join(' · '),
-        })),
-        ...(all > shown.length ? [{ label: w.more, value: w.count(all - shown.length) }] : []),
-        ...(tokens > 0 ? [{ label: w.tokens, value: kiloFine(tokens) }] : []),
-      ],
-    },
+    dial: { percent: ((all - run) / all) * 100, ring: tone, icon: 'plain', parts: all > DIAL_PARTS_MAX ? 1 : all },
+    value: run ? String(run) : `✓${done}`, tone,
+    name: run ? 'Agent' : failed ? w.agentFailed(failed) : stopped ? w.agentStopped(stopped) : 'Agent',
+    card: { title: w.agentTitle, side: w.agentSide(run, done, failed, stopped), rows: agentRows(w, agents, tokens, now) },
   }
 }

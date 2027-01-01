@@ -70,7 +70,7 @@ function widest(band: Band): Band {
       scoped: scoped && { ...scoped, percent: Math.max(88, scoped.percent) },
       session: session && { ...session, percent: Math.max(88, session.percent), left: '4h58m' },
     },
-    agent: wide(band.agent, '12'),
+    agent: wide(band.agent, '✓9'),
     cache: wide(band.cache, '58m'),
     context: wide(band.context, '888k'),
   }

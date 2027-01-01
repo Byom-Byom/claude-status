@@ -19,6 +19,8 @@ export const WEEK_PACE_AFTER = DAY
 export const LONG_CACHE = HOUR
 export const SHORT_CACHE = 5 * MINUTE
 export const SUMMARY_LEFT = 6 * MINUTE
+export const SUMMARY_TIME = 3 * MINUTE
+export const SUMMARY_KEPT = 7 * DAY
 export const SUMMARY_BLOCKED_FROM = 70
 export const EXPIRY_SOON_LEFT = 10 * MINUTE
 export const SHORT_CACHE_SOON_LEFT = MINUTE
@@ -28,6 +30,7 @@ export const CARD_AGENTS_MAX = 6
 
 export const REFRESH_EVERY = 2 * SECOND
 export const FIRST_VALUES_WAIT = SECOND
+export const SUMMARY_CHECK_EVERY = 15 * SECOND
 export const USAGE_CHECK_EVERY = 15 * SECOND
 export const USAGE_ASK_EVERY = 5 * MINUTE
 export const USAGE_TIMEOUT = 15 * SECOND

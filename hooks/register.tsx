@@ -6,13 +6,14 @@ import type { Action } from './band'
 import { drawHome } from './home'
 import { FIRST_VALUES_WAIT, PRESS_SETTLE, REFRESH_EVERY } from './numbers'
 import { pressMusic, readMusic, releaseMusic, tendMusic } from './player'
-import { noteCompaction, noteStep, noteTurnEnd, readBand, refresh } from './status'
+import { noteAnswer, noteCompaction, notePrompt, noteReadShare, noteReopened, noteTurnEnd, noteTurnStart, readBand, refresh } from './status'
 import { askUsage, readUsage } from './usage'
 import { isEnglishFor, wordsOf } from './words'
 
 const pressesAt = atom({ plugin: 'byom-status', key: 'presses' } as const, 0, { shape: 'presses-1' })
 
 const HOME_BAND = 'above-prompt-draft'
+const PEOPLE = ['composer', 'bridge', 'sdk']
 
 let isEnglish = false
 let hasMusic = false
@@ -68,9 +69,26 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
+  on('classic.SessionStart', async ($, e, next) => {
+    const isReopened = e.source === 'resume' || e.source === 'fork'
+    if (isReopened && e.seconds_since_last_response !== undefined)
+      noteReopened(e.session_id, e.seconds_since_last_response, e.prompt_cache_likely_expired === true, await $.clock.now())
+    return next(e)
+  })
+
+  on('prompt.submit', ($, e, next) => {
+    notePrompt(!e.isMeta && PEOPLE.includes(e.origin.kind), e.turnId !== undefined)
+    return next(e)
+  })
+
   on('turn.step', async function* ($, e, next) {
+    if (e.agentId !== undefined) return yield* next(e)
+    if (e.index === 0) noteTurnStart(await $.clock.now())
     const step = yield* next(e)
-    if (e.agentId === undefined && step.usage) noteStep(step.usage)
+    if (step.usage) {
+      if (e.index === 0) noteReadShare(step.usage)
+      noteAnswer(await $.clock.now())
+    }
     return step
   })
 
@@ -81,7 +99,7 @@ export const register: Register = (on, options) => {
 
   on('session.compact', async ($, e, next) => {
     const done = await next(e)
-    if (e.agentId === undefined && 'messages' in done) noteCompaction()
+    if (e.agentId === undefined && e.trigger !== 'precompute' && 'messages' in done) noteCompaction()
     return done
   })
 
