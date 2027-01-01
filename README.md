@@ -33,7 +33,7 @@ With every patch, Anthropic's Claude desktop app gains unwelcome features, and u
 | Folder | Click it to open the file list |
 
 - Limits turn orange at 80% and red at 90%.
-- When you send a message that starts new work, `Agent` starts a new count without the agents that are already done. The agents from the work just before stay under `Earlier work` in the details. Agents run by a workflow are not counted.
+- When you send a new message, agents that are already done are no longer counted in `Agent`. While the count is 0, hover over it to see them under `Earlier work`. Agents run by a workflow are not counted.
 - As the window narrows, labels, the folder button and music are hidden first, then the agents. The limits, the reset time, the cache and the context always stay. At the narrowest, the band splits into two lines and the hidden items other than music return where they fit.
 - On the new session screen, set the working folder below the prompt to see your limits and when they reset. Without a working folder, the band does not appear.
 
@@ -47,7 +47,7 @@ With every patch, Anthropic's Claude desktop app gains unwelcome features, and u
 - Within a subscription's limits, the cache lasts one hour after the last reply. Past your limit or with an API key, it lasts 5 minutes by default.
 - Automatic summary: if a conversation of 200k tokens or more gets no message for about 54 minutes, Claude Code writes a summary and uses it once the cache has expired. No summary is written if you quit the app, shut down the computer or let it sleep before the 54 minutes are up. The `Cache` item counts down to the summary with a blue ring.
 - No summary: once about 70% of the weekly limit is used, automatic summaries seem to stop. This is not in the official docs. It is based on [user reports](https://github.com/anthropics/claude-code/issues/113407) and our own records. The `Cache` item then turns into a solid orange circle. Without a summary, Claude reads the full conversation again when you return, so ask Claude to write a handover or run `/compact` before you step away.
-- Reopened conversations: after you restart the app or the computer, the `Cache` item still shows whether the cache is left, based on the time of the last reply. If a summary was written before you quit, it shows `Summary saved`, but Claude Code may still read the full conversation instead of using it.
+- Reopened conversations: after you restart the app or the computer, the `Cache` item still shows the time left on the cache or that it has expired, based on the time of the last reply. If a summary was written before you quit, it shows `Summary saved` once the cache has expired, but Claude Code may still read the full conversation instead of using it.
 - Auto-compact: this is a separate feature. When a conversation nears a set size (400k by default on 1M models), Claude Code replaces the earlier conversation with a summary, even while you are working. While auto-compact is on, the context item shows this size as the maximum.
 - To change the size at which automatic summaries apply, set it in Claude Code's settings file, `~/.claude/settings.json`, for example `"env": { "CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS": "300000" }`. It must be at least 100000 and smaller than the auto-compact size. The `Cache` item follows this size.
 - To turn automatic summaries off, set `"idleCompaction": false` in the same file.
